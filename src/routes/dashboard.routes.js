@@ -9,5 +9,7 @@ const router = Router();
 // comunes; lo estructural y el consumo son solo de ADMIN.
 router.get('/general', authorize(ROLES.ADMIN, ROLES.RESIDENTE), dashboardController.general);
 router.get('/structural', authorize(ROLES.ADMIN), dashboardController.structural);
+router.get('/consumption', authorize(ROLES.ADMIN), dashboardController.consumption);
+router.get('/comfort', authorize(ROLES.ADMIN, ROLES.RESIDENTE), dashboardController.comfort);
 
 export default router;

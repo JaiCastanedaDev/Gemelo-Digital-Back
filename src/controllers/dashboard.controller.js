@@ -8,4 +8,12 @@ export const dashboardController = {
   async structural(req, res) {
     res.json(await dashboardService.structural(req.user.buildingId));
   },
+
+  async consumption(req, res) {
+    res.json(await dashboardService.consumption(req.user.buildingId));
+  },
+
+  async comfort(req, res) {
+    res.json(await dashboardService.comfort(req.user.buildingId, req.user.role));
+  },
 };
