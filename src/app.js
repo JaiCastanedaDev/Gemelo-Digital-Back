@@ -6,6 +6,7 @@ import pinoHttp from 'pino-http';
 import { corsOrigins } from './config/env.js';
 import logger from './utils/logger.js';
 import { errorHandler, notFoundHandler } from './middlewares/errorHandler.js';
+import authRoutes from './routes/auth.routes.js';
 
 const app = express();
 
@@ -18,6 +19,7 @@ app.use(pinoHttp({ logger }));
 app.get('/health', (req, res) => res.json({ status: 'ok', timestamp: new Date().toISOString() }));
 
 // Las rutas de /api/v1 se montan aquí en tareas posteriores.
+app.use('/api/v1/auth', authRoutes);
 
 app.use(notFoundHandler);
 app.use(errorHandler);
