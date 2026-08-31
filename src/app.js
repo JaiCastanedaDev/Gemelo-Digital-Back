@@ -7,6 +7,7 @@ import { corsOrigins } from './config/env.js';
 import logger from './utils/logger.js';
 import { errorHandler, notFoundHandler } from './middlewares/errorHandler.js';
 import { authenticate } from './middlewares/authenticate.js';
+import { auditLog } from './middlewares/auditLog.js';
 import authRoutes from './routes/auth.routes.js';
 
 const app = express();
@@ -22,6 +23,7 @@ app.get('/health', (req, res) => res.json({ status: 'ok', timestamp: new Date().
 // El guard va antes de cualquier router de /api/v1: consulta su propia lista
 // blanca, así que todo lo montado después nace protegido por omisión (RS-B03).
 app.use('/api/v1', authenticate);
+app.use('/api/v1', auditLog);
 app.use('/api/v1/auth', authRoutes);
 
 app.use(notFoundHandler);

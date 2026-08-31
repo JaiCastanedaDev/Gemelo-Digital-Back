@@ -29,6 +29,7 @@ export const authController = {
   async logout(req, res) {
     const { refresh_token: rawToken } = refreshSchema.parse(req.body);
     await authService.logout(rawToken);
+    req.audit = { action: 'auth.logout', entityType: 'User', entityId: req.user?.id };
     res.status(204).send();
   },
 };
