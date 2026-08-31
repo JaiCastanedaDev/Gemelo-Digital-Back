@@ -54,3 +54,16 @@ export function serializeReading(reading) {
     battery_pct: reading.batteryPct,
   };
 }
+
+export function serializeTask(task) {
+  return {
+    id: task.id,
+    building_id: task.buildingId,
+    description: task.description,
+    status: task.status,
+    due_date: task.dueDate ? task.dueDate.toISOString() : null,
+    completed_at: task.completedAt ? task.completedAt.toISOString() : null,
+    completed_by: task.completedBy ?? null,
+    evidence_url: task.evidenceUrl ?? null,
+  };
+}

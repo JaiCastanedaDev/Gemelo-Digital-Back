@@ -3,16 +3,19 @@ import express from 'express';
 import helmet from 'helmet';
 import cors from 'cors';
 import pinoHttp from 'pino-http';
-import { corsOrigins } from './config/env.js';
+import { corsOrigins, env } from './config/env.js';
 import logger from './utils/logger.js';
 import { errorHandler, notFoundHandler } from './middlewares/errorHandler.js';
 import { authenticate } from './middlewares/authenticate.js';
+import { authorize } from './middlewares/authorize.js';
 import { auditLog } from './middlewares/auditLog.js';
+import { ROLES } from './config/constants.js';
 import authRoutes from './routes/auth.routes.js';
 import ingestRoutes from './routes/ingest.routes.js';
 import sensorsRoutes from './routes/sensors.routes.js';
 import alertsRoutes from './routes/alerts.routes.js';
 import dashboardRoutes from './routes/dashboard.routes.js';
+import maintenanceRoutes from './routes/maintenance.routes.js';
 
 const app = express();
 
@@ -33,6 +36,9 @@ app.use('/api/v1/ingest', ingestRoutes);
 app.use('/api/v1/sensors', sensorsRoutes);
 app.use('/api/v1/alerts', alertsRoutes);
 app.use('/api/v1/dashboard', dashboardRoutes);
+app.use('/api/v1/maintenance', maintenanceRoutes);
+// Las evidencias quedan detrás del guard de /api/v1 y además restringidas a ADMIN.
+app.use('/api/v1/uploads', authorize(ROLES.ADMIN), express.static(env.UPLOAD_DIR));
 
 app.use(notFoundHandler);
 app.use(errorHandler);
