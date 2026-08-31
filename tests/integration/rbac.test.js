@@ -27,3 +27,21 @@ describe('deny-by-default', () => {
     expect(typeof token).toBe('string');
   });
 });
+
+describe('matriz de RBAC por ruta', () => {
+  const rutas = [
+    { method: 'get', path: '/api/v1/sensors' },
+    { method: 'get', path: '/api/v1/sensors/cualquiera/data' },
+  ];
+
+  it.each(rutas)('$method $path responde 401 sin token', async ({ method, path }) => {
+    const res = await request(app)[method](path);
+    expect(res.status).toBe(401);
+  });
+
+  it.each(rutas)('$method $path responde 403 a un RESIDENTE', async ({ method, path }) => {
+    const token = await loginAs('RESIDENTE');
+    const res = await request(app)[method](path).set('Authorization', `Bearer ${token}`);
+    expect(res.status).toBe(403);
+  });
+});

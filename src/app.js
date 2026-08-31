@@ -10,6 +10,7 @@ import { authenticate } from './middlewares/authenticate.js';
 import { auditLog } from './middlewares/auditLog.js';
 import authRoutes from './routes/auth.routes.js';
 import ingestRoutes from './routes/ingest.routes.js';
+import sensorsRoutes from './routes/sensors.routes.js';
 
 const app = express();
 
@@ -27,6 +28,7 @@ app.use('/api/v1', authenticate);
 app.use('/api/v1', auditLog);
 app.use('/api/v1/auth', authRoutes);
 app.use('/api/v1/ingest', ingestRoutes);
+app.use('/api/v1/sensors', sensorsRoutes);
 
 app.use(notFoundHandler);
 app.use(errorHandler);

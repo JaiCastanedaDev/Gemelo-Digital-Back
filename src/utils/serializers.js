@@ -28,3 +28,29 @@ export function serializeAlert(alert, role = ROLES.ADMIN) {
     acknowledged_at: alert.acknowledgedAt ? alert.acknowledgedAt.toISOString() : null,
   };
 }
+
+export function serializeDevice(device, status) {
+  return {
+    sensor_id: device.deviceId,
+    name: device.name,
+    building_id: device.buildingId,
+    sensor_type: device.sensorType,
+    category: device.category,
+    zone: device.zone,
+    unit: device.unit,
+    status,
+    last_values: device.lastValues,
+    last_battery_pct: device.lastBatteryPct,
+    firmware_version: device.firmwareVersion,
+    last_seen_at: device.lastSeenAt ? device.lastSeenAt.toISOString() : null,
+  };
+}
+
+export function serializeReading(reading) {
+  return {
+    timestamp: reading.timestamp.toISOString(),
+    unit: reading.unit,
+    values: reading.values,
+    battery_pct: reading.batteryPct,
+  };
+}
