@@ -125,4 +125,17 @@ describe('POST /api/v1/maintenance/:id/complete', () => {
     expect(logs).toHaveLength(1);
     expect(logs[0].entityId).toBe(tarea.id);
   });
+
+  it('devuelve un 4xx con el formato uniforme si la evidencia supera 5MB', async () => {
+    const tarea = await crearTarea();
+
+    const res = await auth(
+      request(app).post(`/api/v1/maintenance/${tarea.id}/complete`), adminToken
+    ).attach('evidence', Buffer.alloc(6 * 1024 * 1024), 'grande.jpg');
+
+    expect(res.status).toBeGreaterThanOrEqual(400);
+    expect(res.status).toBeLessThan(500);
+    expect(res.body.error).toBeTruthy();
+    expect(res.body.error.code).toBe('UPLOAD_LIMIT_FILE_SIZE');
+  });
 });
