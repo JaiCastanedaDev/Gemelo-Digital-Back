@@ -2185,7 +2185,7 @@ git commit -m "feat: ingesta de lecturas idempotente con validación estricta"
 ## Task 8: Motor de reglas y generación de alertas con deduplicación
 
 **Files:**
-- Create: `src/repositories/alertRule.repository.js`, `src/repositories/alert.repository.js`, `src/services/rules.service.js`, `src/services/alerts.service.js`, `src/utils/alertCode.js`
+- Create: `src/repositories/alertRule.repository.js`, `src/repositories/alert.repository.js`, `src/services/rules.service.js`, `src/services/alerts.service.js`, `src/utils/alertCode.js`, `src/events/bus.js`
 - Modify: `src/services/ingest.service.js`
 - Test: `tests/unit/rules.service.test.js`, `tests/integration/alerts.engine.test.js`, `tests/helpers/rules.js`
 
@@ -4245,7 +4245,7 @@ git commit -m "feat: dashboards de consumo agregado y calidad de aire por zona"
 
 **Files:**
 - Create: `src/repositories/maintenance.repository.js`, `src/services/maintenance.service.js`, `src/controllers/maintenance.controller.js`, `src/routes/maintenance.routes.js`, `src/validators/maintenance.validators.js`, `src/middlewares/upload.js`
-- Modify: `src/app.js`, `tests/integration/rbac.test.js`
+- Modify: `src/app.js`, `src/utils/serializers.js`, `tests/integration/rbac.test.js`
 - Test: `tests/integration/maintenance.test.js`
 
 **Interfaces:**
