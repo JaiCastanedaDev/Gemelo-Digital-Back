@@ -12,7 +12,7 @@ export function auditLog(req, res, next) {
   if (!MUTATING.has(req.method)) return next();
 
   res.on('finish', () => {
-    if (res.statusCode >= 400) return;
+    if (res.statusCode < 200 || res.statusCode >= 300) return;
 
     const entry = {
       actorType: req.user ? 'USER' : req.device ? 'DEVICE' : 'SYSTEM',
