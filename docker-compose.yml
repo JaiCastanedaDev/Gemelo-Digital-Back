@@ -1,0 +1,47 @@
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: gemelo
+      POSTGRES_PASSWORD: gemelo
+      POSTGRES_DB: gemelo
+    ports: ['5432:5432']
+    volumes: ['pgdata:/var/lib/postgresql/data']
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U gemelo']
+      interval: 5s
+      retries: 10
+
+  db-test:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: gemelo
+      POSTGRES_PASSWORD: gemelo
+      POSTGRES_DB: gemelo_test
+    ports: ['5433:5432']
+    tmpfs: ['/var/lib/postgresql/data']  # base efímera: los tests arrancan siempre limpios
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U gemelo']
+      interval: 5s
+      retries: 10
+
+  api:
+    build: .
+    depends_on:
+      db: { condition: service_healthy }
+    environment:
+      DATABASE_URL: postgresql://gemelo:gemelo@db:5432/gemelo
+      JWT_SECRET: ${JWT_SECRET}
+      JWT_REFRESH_SECRET: ${JWT_REFRESH_SECRET}
+      PORT: 3000
+    ports: ['3000:3000']
+    volumes: ['uploads:/app/uploads']
+    command: sh -c "npx prisma migrate deploy && node src/server.js"
+    healthcheck:
+      test: ['CMD-SHELL', 'wget -qO- http://localhost:3000/health || exit 1']
+      interval: 10s
+      retries: 5
+
+volumes:
+  pgdata:
+  uploads:
