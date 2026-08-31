@@ -306,9 +306,12 @@ declaran como relaciones Prisma con `@relation(fields: [deviceId], references:
 Gateway y en los contratos públicos; el UUID nunca sale de la base de datos.
 
 **Generación de `alertCode`.** Formato `alrt-YYYYMMDD-NNNNN`, donde `NNNNN` es un
-contador de cinco dígitos que se reinicia cada día. Se obtiene de una secuencia
-Postgres dedicada leída dentro de la misma transacción que crea la alerta, de modo
-que dos alertas concurrentes nunca colisionen. La unicidad la garantiza además la
+contador de cinco dígitos que se reinicia cada día. Se implementa con una tabla
+`alert_counters (day DATE PRIMARY KEY, counter INT)` y un upsert atómico
+`INSERT ... ON CONFLICT (day) DO UPDATE SET counter = alert_counters.counter + 1
+RETURNING counter`, ejecutado dentro de la misma transacción que crea la alerta.
+Se prefiere sobre una secuencia Postgres porque el reinicio diario es automático y
+no requiere un job de mantenimiento. La unicidad la garantiza además la
 restricción `@unique` de la columna.
 
 ### 5.3 Política de retención
