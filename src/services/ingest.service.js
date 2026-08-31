@@ -1,5 +1,6 @@
 import { readingRepository } from '../repositories/reading.repository.js';
 import { deviceRepository } from '../repositories/device.repository.js';
+import { rulesService } from './rules.service.js';
 import { unprocessable } from '../utils/errors.js';
 
 export const ingestService = {
@@ -34,7 +35,15 @@ export const ingestService = {
       firmwareVersion: masReciente.firmware_version ?? device.firmwareVersion,
     });
 
-    // La evaluación de reglas se conecta en la Task 8.
-    return { accepted: count, duplicates: payloads.length - count, alertsGenerated: 0 };
+    // Se evalúa cada payload en secuencia y no en paralelo: la deduplicación
+    // consulta y escribe la misma fila de alerta, y ejecutarlas concurrentemente
+    // produciría alertas duplicadas.
+    let alertsGenerated = 0;
+    for (const p of payloads) {
+      const { created } = await rulesService.evaluate({ device, payload: p });
+      alertsGenerated += created.length;
+    }
+
+    return { accepted: count, duplicates: payloads.length - count, alertsGenerated };
   },
 };
