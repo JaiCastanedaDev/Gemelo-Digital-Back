@@ -9,6 +9,7 @@ import { errorHandler, notFoundHandler } from './middlewares/errorHandler.js';
 import { authenticate } from './middlewares/authenticate.js';
 import { auditLog } from './middlewares/auditLog.js';
 import authRoutes from './routes/auth.routes.js';
+import ingestRoutes from './routes/ingest.routes.js';
 
 const app = express();
 
@@ -25,6 +26,7 @@ app.get('/health', (req, res) => res.json({ status: 'ok', timestamp: new Date().
 app.use('/api/v1', authenticate);
 app.use('/api/v1', auditLog);
 app.use('/api/v1/auth', authRoutes);
+app.use('/api/v1/ingest', ingestRoutes);
 
 app.use(notFoundHandler);
 app.use(errorHandler);
