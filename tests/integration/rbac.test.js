@@ -32,6 +32,7 @@ describe('matriz de RBAC por ruta', () => {
   const rutas = [
     { method: 'get', path: '/api/v1/sensors' },
     { method: 'get', path: '/api/v1/sensors/cualquiera/data' },
+    { method: 'post', path: '/api/v1/alerts/alrt-20200101-00001/ack' },
   ];
 
   it.each(rutas)('$method $path responde 401 sin token', async ({ method, path }) => {
