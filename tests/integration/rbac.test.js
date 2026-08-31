@@ -1,0 +1,29 @@
+import { describe, it, expect, beforeEach, afterAll } from 'vitest';
+import request from 'supertest';
+import app from '../../src/app.js';
+import { prisma } from '../../src/repositories/prismaClient.js';
+import { resetDb } from '../helpers/db.js';
+import { loginAs } from '../helpers/auth.js';
+
+beforeEach(resetDb);
+afterAll(async () => { await prisma.$disconnect(); });
+
+describe('deny-by-default', () => {
+  it('rechaza con 401 una ruta protegida sin token', async () => {
+    const res = await request(app).post('/api/v1/auth/logout').send({ refresh_token: 'x' });
+    expect(res.status).toBe(401);
+  });
+
+  it('rechaza con 401 un token con firma inválida', async () => {
+    const res = await request(app)
+      .post('/api/v1/auth/logout')
+      .set('Authorization', 'Bearer eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJ4In0.firmafalsa')
+      .send({ refresh_token: 'x' });
+    expect(res.status).toBe(401);
+  });
+
+  it('permite el login sin token (ruta en lista blanca)', async () => {
+    const token = await loginAs('ADMIN');
+    expect(typeof token).toBe('string');
+  });
+});

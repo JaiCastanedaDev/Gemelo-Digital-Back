@@ -1,10 +1,20 @@
 import bcrypt from 'bcryptjs';
+import crypto from 'node:crypto';
 import { userRepository } from '../repositories/user.repository.js';
+import { refreshTokenRepository } from '../repositories/refreshToken.repository.js';
 import { signAccessToken } from '../utils/jwt.js';
+import { hashToken, randomToken } from '../utils/hash.js';
 import { unauthorized, tooManyRequests } from '../utils/errors.js';
-import { LOGIN_MAX_ATTEMPTS, LOGIN_LOCK_MS } from '../config/constants.js';
+import { LOGIN_MAX_ATTEMPTS, LOGIN_LOCK_MS, REFRESH_TOKEN_TTL_DAYS } from '../config/constants.js';
 
 const CREDENCIALES_INVALIDAS = 'Credenciales inválidas';
+
+async function issueRefreshToken(userId, familyId = crypto.randomUUID()) {
+  const raw = randomToken();
+  const expiresAt = new Date(Date.now() + REFRESH_TOKEN_TTL_DAYS * 24 * 60 * 60 * 1000);
+  await refreshTokenRepository.create({ userId, tokenHash: hashToken(raw), familyId, expiresAt });
+  return raw;
+}
 
 export const authService = {
   async login({ email, password, ip }) {
@@ -40,7 +50,37 @@ export const authService = {
 
     return {
       accessToken: signAccessToken({ sub: user.id, role: user.role, buildingId: user.buildingId }),
+      refreshToken: await issueRefreshToken(user.id),
       user: { id: user.id, email: user.email, role: user.role, building_id: user.buildingId },
     };
+  },
+
+  async refresh(rawToken) {
+    const stored = await refreshTokenRepository.findByHash(hashToken(rawToken));
+    if (!stored) throw unauthorized('Refresh token inválido');
+
+    // Reutilización de un token ya revocado: señal clásica de robo. Se corta
+    // toda la familia, no solo este token.
+    if (stored.revokedAt) {
+      await refreshTokenRepository.revokeFamily(stored.familyId);
+      throw unauthorized('Refresh token reutilizado; sesión revocada');
+    }
+
+    if (stored.expiresAt < new Date()) throw unauthorized('Refresh token expirado');
+
+    const user = await userRepository.findById(stored.userId);
+    if (!user || !user.isActive) throw unauthorized('Usuario inactivo');
+
+    await refreshTokenRepository.revoke(stored.id);
+
+    return {
+      accessToken: signAccessToken({ sub: user.id, role: user.role, buildingId: user.buildingId }),
+      refreshToken: await issueRefreshToken(user.id, stored.familyId),
+    };
+  },
+
+  async logout(rawToken) {
+    const stored = await refreshTokenRepository.findByHash(hashToken(rawToken));
+    if (stored && !stored.revokedAt) await refreshTokenRepository.revoke(stored.id);
   },
 };

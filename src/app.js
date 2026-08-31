@@ -6,6 +6,7 @@ import pinoHttp from 'pino-http';
 import { corsOrigins } from './config/env.js';
 import logger from './utils/logger.js';
 import { errorHandler, notFoundHandler } from './middlewares/errorHandler.js';
+import { authenticate } from './middlewares/authenticate.js';
 import authRoutes from './routes/auth.routes.js';
 
 const app = express();
@@ -18,7 +19,9 @@ app.use(pinoHttp({ logger }));
 
 app.get('/health', (req, res) => res.json({ status: 'ok', timestamp: new Date().toISOString() }));
 
-// Las rutas de /api/v1 se montan aquí en tareas posteriores.
+// El guard va antes de cualquier router de /api/v1: consulta su propia lista
+// blanca, así que todo lo montado después nace protegido por omisión (RS-B03).
+app.use('/api/v1', authenticate);
 app.use('/api/v1/auth', authRoutes);
 
 app.use(notFoundHandler);
