@@ -12,6 +12,7 @@ import authRoutes from './routes/auth.routes.js';
 import ingestRoutes from './routes/ingest.routes.js';
 import sensorsRoutes from './routes/sensors.routes.js';
 import alertsRoutes from './routes/alerts.routes.js';
+import dashboardRoutes from './routes/dashboard.routes.js';
 
 const app = express();
 
@@ -31,6 +32,7 @@ app.use('/api/v1/auth', authRoutes);
 app.use('/api/v1/ingest', ingestRoutes);
 app.use('/api/v1/sensors', sensorsRoutes);
 app.use('/api/v1/alerts', alertsRoutes);
+app.use('/api/v1/dashboard', dashboardRoutes);
 
 app.use(notFoundHandler);
 app.use(errorHandler);
