@@ -9,7 +9,9 @@
     "test": "vitest run",
     "dev": "node --watch src/server.js",
     "start": "node src/server.js",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "test:setup": "DATABASE_URL=postgresql://gemelo:gemelo@localhost:5433/gemelo_test npx prisma migrate deploy",
+    "db:migrate": "prisma migrate dev"
   },
   "keywords": [],
   "author": "",
@@ -17,7 +19,6 @@
   "description": "",
   "type": "module",
   "dependencies": {
-    "@prisma/client": "^7.10.0",
     "bcryptjs": "^3.0.3",
     "cors": "^2.8.6",
     "dotenv": "^17.4.2",
@@ -36,7 +37,8 @@
     "zod": "^4.5.4"
   },
   "devDependencies": {
-    "prisma": "^7.10.0",
+    "@prisma/client": "^5.22.0",
+    "prisma": "^5.22.0",
     "supertest": "^7.2.2",
     "vitest": "^4.1.11"
   }

@@ -1,0 +1,206 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  ADMIN
+  RESIDENTE
+}
+
+enum AlertLevel {
+  CRITICAL
+  WARNING
+  INFO
+}
+
+enum SensorCategory {
+  structural
+  consumption
+  comfort
+}
+
+enum RuleOperator {
+  gt
+  lt
+}
+
+enum TaskStatus {
+  PENDING
+  IN_PROGRESS
+  DONE
+}
+
+enum ActorType {
+  USER
+  DEVICE
+  SYSTEM
+}
+
+model User {
+  id                  String         @id @default(uuid())
+  email               String         @unique
+  passwordHash        String
+  role                Role
+  buildingId          String
+  failedLoginAttempts Int            @default(0)
+  lockedUntil         DateTime?
+  isActive            Boolean        @default(true)
+  createdAt           DateTime       @default(now())
+  refreshTokens       RefreshToken[]
+
+  @@map("users")
+}
+
+model RefreshToken {
+  id        String    @id @default(uuid())
+  userId    String
+  user      User      @relation(fields: [userId], references: [id])
+  tokenHash String    @unique
+  familyId  String
+  expiresAt DateTime
+  revokedAt DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([userId])
+  @@index([familyId])
+  @@map("refresh_tokens")
+}
+
+model Device {
+  id              String         @id @default(uuid())
+  deviceId        String         @unique
+  name            String
+  apiKeyHash      String         @unique
+  buildingId      String
+  sensorType      String
+  category        SensorCategory
+  zone            String
+  unit            String
+  lastValues      Json?
+  lastBatteryPct  Int?
+  firmwareVersion String?
+  lastSeenAt      DateTime?
+  isActive        Boolean        @default(true)
+  createdAt       DateTime       @default(now())
+  readings        Reading[]
+  alerts          Alert[]
+  rules           AlertRule[]
+
+  @@index([buildingId, category])
+  @@map("devices")
+}
+
+model Reading {
+  id         BigInt   @id @default(autoincrement())
+  deviceId   String
+  device     Device   @relation(fields: [deviceId], references: [deviceId])
+  timestamp  DateTime
+  unit       String
+  values     Json
+  batteryPct Int?
+  createdAt  DateTime @default(now())
+
+  @@unique([deviceId, timestamp])
+  @@index([deviceId, timestamp(sort: Desc)])
+  @@map("readings")
+}
+
+model AlertRule {
+  id              String         @id @default(uuid())
+  buildingId      String
+  sensorType      String
+  deviceId        String?
+  device          Device?        @relation(fields: [deviceId], references: [deviceId])
+  metric          String
+  operator        RuleOperator
+  threshold       Float
+  level           AlertLevel
+  category        SensorCategory
+  messageTemplate String
+  enabled         Boolean        @default(true)
+  createdAt       DateTime       @default(now())
+
+  @@index([buildingId, sensorType, enabled])
+  @@map("alert_rules")
+}
+
+model Alert {
+  id                  String     @id @default(uuid())
+  alertCode           String     @unique
+  buildingId          String
+  deviceId            String
+  device              Device     @relation(fields: [deviceId], references: [deviceId])
+  ruleId              String
+  level               AlertLevel
+  category            SensorCategory
+  message             String
+  valueTriggered      Float
+  thresholdConfigured Float
+  occurrenceCount     Int        @default(1)
+  lastOccurrenceAt    DateTime
+  timestamp           DateTime
+  acknowledged        Boolean    @default(false)
+  acknowledgedBy      String?
+  acknowledgedAt      DateTime?
+
+  @@index([buildingId, acknowledged, level])
+  @@index([deviceId, ruleId, acknowledged])
+  @@map("alerts")
+}
+
+model MaintenanceTask {
+  id          String     @id @default(uuid())
+  buildingId  String
+  description String
+  status      TaskStatus @default(PENDING)
+  dueDate     DateTime?
+  completedAt DateTime?
+  completedBy String?
+  evidenceUrl String?
+  isActive    Boolean    @default(true)
+  createdAt   DateTime   @default(now())
+
+  @@index([buildingId, status])
+  @@map("maintenance_tasks")
+}
+
+model LoginAttempt {
+  id        String   @id @default(uuid())
+  email     String
+  ip        String
+  success   Boolean
+  timestamp DateTime @default(now())
+
+  @@index([email, timestamp])
+  @@map("login_attempts")
+}
+
+model AuditLog {
+  id         String    @id @default(uuid())
+  actorType  ActorType
+  actorId    String?
+  action     String
+  entityType String?
+  entityId   String?
+  context    Json?
+  ip         String?
+  timestamp  DateTime  @default(now())
+
+  @@index([timestamp])
+  @@map("audit_logs")
+}
+
+// Contador diario para generar alertCode = alrt-YYYYMMDD-NNNNN.
+// El upsert atómico sobre la PK garantiza unicidad bajo concurrencia y el
+// reinicio diario es automático (cada día es una fila nueva).
+model AlertCounter {
+  day     DateTime @id @db.Date
+  counter Int      @default(0)
+
+  @@map("alert_counters")
+}
