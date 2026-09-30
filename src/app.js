@@ -16,6 +16,7 @@ import sensorsRoutes from './routes/sensors.routes.js';
 import alertsRoutes from './routes/alerts.routes.js';
 import dashboardRoutes from './routes/dashboard.routes.js';
 import maintenanceRoutes from './routes/maintenance.routes.js';
+import reportsRoutes from './routes/reports.routes.js';
 
 const app = express();
 
@@ -37,6 +38,7 @@ app.use('/api/v1/sensors', sensorsRoutes);
 app.use('/api/v1/alerts', alertsRoutes);
 app.use('/api/v1/dashboard', dashboardRoutes);
 app.use('/api/v1/maintenance', maintenanceRoutes);
+app.use('/api/v1/reports', reportsRoutes);
 // Las evidencias quedan detrás del guard de /api/v1 y además restringidas a ADMIN.
 app.use('/api/v1/uploads', authorize(ROLES.ADMIN), express.static(env.UPLOAD_DIR));
 

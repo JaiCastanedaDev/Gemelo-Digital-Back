@@ -37,6 +37,7 @@ describe('matriz de RBAC por ruta', () => {
     { method: 'get', path: '/api/v1/dashboard/consumption' },
     { method: 'get', path: '/api/v1/maintenance' },
     { method: 'post', path: '/api/v1/maintenance' },
+    { method: 'get', path: '/api/v1/reports/structural_health' },
   ];
 
   it.each(rutas)('$method $path responde 401 sin token', async ({ method, path }) => {
