@@ -17,10 +17,10 @@ export function deviceStatus(device, alertasActivas) {
 }
 
 export const sensorsService = {
-  async list(buildingId) {
+  async list(buildingId, scope) {
     const [devices, activas] = await Promise.all([
-      deviceRepository.listByBuilding(buildingId),
-      alertRepository.listActive({ buildingId }),
+      deviceRepository.listByBuilding(buildingId, scope),
+      alertRepository.listActive({ buildingId, scope }),
     ]);
     return devices.map((d) => serializeDevice(d, deviceStatus(d, activas)));
   },

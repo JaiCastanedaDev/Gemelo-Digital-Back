@@ -36,6 +36,8 @@ export function serializeDevice(device, status) {
     sensor_id: device.deviceId,
     name: device.name,
     building_id: device.buildingId,
+    tower_id: device.towerId ?? null,
+    floor_id: device.floorId ?? null,
     sensor_type: device.sensorType,
     category: device.category,
     zone: device.zone,

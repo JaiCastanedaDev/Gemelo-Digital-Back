@@ -50,10 +50,10 @@ export function resumirPorNivel(alertas) {
 }
 
 /** Carga los datos que comparten todos los dashboards, filtrados por categoría. */
-async function contexto(buildingId, category) {
+async function contexto(buildingId, category, scope) {
   const [devices, alertas] = await Promise.all([
-    deviceRepository.listByBuilding(buildingId),
-    alertRepository.listActive({ buildingId, category }),
+    deviceRepository.listByBuilding(buildingId, scope),
+    alertRepository.listActive({ buildingId, category, scope }),
   ]);
 
   const relevantes = category ? devices.filter((d) => d.category === category) : devices;
@@ -63,8 +63,8 @@ async function contexto(buildingId, category) {
 }
 
 export const dashboardService = {
-  async general(buildingId) {
-    const { devices, alertas, offline } = await contexto(buildingId);
+  async general(buildingId, scope) {
+    const { devices, alertas, offline } = await contexto(buildingId, undefined, scope);
 
     return {
       building_id: buildingId,
@@ -79,8 +79,8 @@ export const dashboardService = {
     };
   },
 
-  async structural(buildingId) {
-    const { alertas, offline } = await contexto(buildingId, 'structural');
+  async structural(buildingId, scope) {
+    const { alertas, offline } = await contexto(buildingId, 'structural', scope);
 
     const enAlerta = [...new Set(alertas.map((a) => a.deviceId))].map((deviceId) => {
       const suyas = alertas.filter((a) => a.deviceId === deviceId);
@@ -96,8 +96,8 @@ export const dashboardService = {
     };
   },
 
-  async consumption(buildingId) {
-    const devices = await deviceRepository.listByCategory(buildingId, 'consumption');
+  async consumption(buildingId, scope) {
+    const devices = await deviceRepository.listByCategory(buildingId, 'consumption', scope);
     const { actual, anterior } = periodos();
 
     // Se agrupa por unidad, nunca por sensor individual ni por apartamento (RS-B07).
@@ -133,8 +133,8 @@ export const dashboardService = {
     };
   },
 
-  async comfort(buildingId, role) {
-    const devices = await deviceRepository.listByCategory(buildingId, 'comfort');
+  async comfort(buildingId, role, scope) {
+    const devices = await deviceRepository.listByCategory(buildingId, 'comfort', scope);
 
     const porZona = new Map();
     for (const d of devices) {

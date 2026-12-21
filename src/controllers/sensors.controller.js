@@ -1,9 +1,13 @@
 import { sensorsService } from '../services/sensors.service.js';
 import { historyQuerySchema } from '../validators/sensors.validators.js';
+import { towerQuerySchema } from '../validators/towers.validators.js';
+import { resolveTowerScope } from '../services/towers.service.js';
 
 export const sensorsController = {
   async list(req, res) {
-    const data = await sensorsService.list(req.user.buildingId);
+    const { tower } = towerQuerySchema.parse(req.query);
+    const scope = await resolveTowerScope(req.user.buildingId, tower);
+    const data = await sensorsService.list(req.user.buildingId, scope);
     res.json({ count: data.length, data });
   },
 
