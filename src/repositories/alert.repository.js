@@ -1,5 +1,6 @@
 import { prisma } from './prismaClient.js';
 import { generateAlertCode } from '../utils/alertCode.js';
+import { towerWhere } from '../utils/towerScope.js';
 
 export const alertRepository = {
   findActive: ({ deviceId, ruleId }) =>
@@ -21,10 +22,11 @@ export const alertRepository = {
       data: { occurrenceCount: { increment: 1 }, valueTriggered, lastOccurrenceAt },
     }),
 
-  list: ({ buildingId, level, acknowledged }) =>
+  list: ({ buildingId, level, acknowledged, scope }) =>
     prisma.alert.findMany({
       where: {
         buildingId,
+        ...towerWhere(scope),
         ...(level ? { level } : {}),
         ...(acknowledged === undefined ? {} : { acknowledged }),
       },
@@ -39,9 +41,9 @@ export const alertRepository = {
       _count: { _all: true },
     }),
 
-  listActive: ({ buildingId, category }) =>
+  listActive: ({ buildingId, category, scope }) =>
     prisma.alert.findMany({
-      where: { buildingId, acknowledged: false, ...(category ? { category } : {}) },
+      where: { buildingId, acknowledged: false, ...towerWhere(scope), ...(category ? { category } : {}) },
       orderBy: { timestamp: 'desc' },
     }),
 

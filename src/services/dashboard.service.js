@@ -2,7 +2,7 @@ import { alertRepository } from '../repositories/alert.repository.js';
 import { deviceRepository } from '../repositories/device.repository.js';
 import { readingRepository } from '../repositories/reading.repository.js';
 import { deviceStatus } from './sensors.service.js';
-import { SCORE_PENALTIES, CO2_BUENO_MAX, CO2_REGULAR_MAX, ROLES } from '../config/constants.js';
+import { SCORE_PENALTIES, CO2_BUENO_MAX, CO2_REGULAR_MAX, COMFORT_METRIC, ROLES } from '../config/constants.js';
 
 /**
  * Score 0–100 (sección 9.1 del spec). Función pura: recibe los datos ya
@@ -14,6 +14,13 @@ export function calcularScore({ alertas, sensoresOffline }) {
     sensoresOffline * SCORE_PENALTIES.OFFLINE;
 
   return Math.max(0, 100 - descuento);
+}
+
+/** Nivel de una torre: la peor alerta activa; INFO no cuenta. */
+export function nivelDe(alertas) {
+  if (alertas.some((a) => a.level === 'CRITICAL')) return 'CRITICAL';
+  if (alertas.some((a) => a.level === 'WARNING')) return 'WARNING';
+  return 'OK';
 }
 
 export function clasificarCO2(ppm) {
@@ -36,7 +43,7 @@ function periodos(ahora = new Date()) {
 
 const totalDe = (filas) => filas.reduce((acc, f) => acc + Number(f.total ?? 0), 0);
 
-function resumirPorNivel(alertas) {
+export function resumirPorNivel(alertas) {
   const resumen = { CRITICAL: 0, WARNING: 0, INFO: 0, total: alertas.length };
   alertas.forEach((a) => { resumen[a.level] += 1; });
   return resumen;
@@ -131,7 +138,7 @@ export const dashboardService = {
 
     const porZona = new Map();
     for (const d of devices) {
-      const ppm = d.lastValues?.ppm;
+      const ppm = d.lastValues?.[COMFORT_METRIC];
       if (typeof ppm !== 'number') continue; // sensor que nunca ha reportado
       if (!porZona.has(d.zone)) porZona.set(d.zone, []);
       porZona.get(d.zone).push(ppm);
