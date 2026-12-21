@@ -10,6 +10,15 @@
 const bearerAuth = [{ bearerAuth: [] }];
 const publico = [];
 
+const towerParam = {
+  name: 'tower',
+  in: 'query',
+  description:
+    'Filtra por torre: un tower_id del conjunto o "common" (zonas comunes, sin torre). ' +
+    'Sin el parámetro, todo el conjunto. Una torre inexistente o de otro conjunto responde 404.',
+  schema: { type: 'string' },
+};
+
 const errorResponse = {
   description: 'Error en formato uniforme',
   content: {
@@ -55,6 +64,35 @@ export const openapiSpec = {
       },
     },
     schemas: {
+      TowersResponse: {
+        type: 'object',
+        properties: {
+          building_id: { type: 'string' },
+          towers: {
+            type: 'array',
+            items: {
+              type: 'object',
+              properties: {
+                tower_id: { type: 'string' },
+                name: { type: 'string' },
+                order: { type: 'integer' },
+                model_key: { type: 'string', nullable: true, description: 'Modelo IFC (/models/{model_key}.ifc); null = sin modelo.' },
+                floors: {
+                  type: 'array',
+                  items: {
+                    type: 'object',
+                    properties: { floor_id: { type: 'string' }, name: { type: 'string' }, order: { type: 'integer' } },
+                  },
+                },
+                health_score: { type: 'integer', minimum: 0, maximum: 100 },
+                level: { type: 'string', enum: ['CRITICAL', 'WARNING', 'OK'] },
+                alerts_summary: { type: 'object' },
+              },
+            },
+          },
+          common: { type: 'object', nullable: true },
+        },
+      },
       Error: {
         type: 'object',
         properties: {
@@ -112,6 +150,20 @@ export const openapiSpec = {
   },
   security: bearerAuth,
   paths: {
+    '/towers': {
+      get: {
+        tags: ['Torres'],
+        summary: 'Torres del conjunto con sus pisos, puntaje y nivel (ADMIN y RESIDENTE)',
+        responses: {
+          200: {
+            description:
+              'Torres ordenadas por order, con pisos, health_score, level (CRITICAL|WARNING|OK) y alerts_summary. `common` resume las zonas comunes y es null si no hay sensores sin torre.',
+            content: { 'application/json': { schema: { $ref: '#/components/schemas/TowersResponse' } } },
+          },
+          401: errorResponse,
+        },
+      },
+    },
     '/auth/login': {
       post: {
         tags: ['Auth'],
@@ -371,6 +423,7 @@ export const openapiSpec = {
                 properties: {
                   description: { type: 'string', minLength: 3 },
                   due_date: { type: 'string', format: 'date-time' },
+                  tower_id: { type: 'string', nullable: true, description: 'Torre de la tarea; null o ausente = conjunto.' },
                 },
               },
             },
@@ -431,3 +484,9 @@ export const openapiSpec = {
     },
   },
 };
+
+// El filtro ?tower= lo comparten todas las consultas por torre.
+for (const path of ['/sensors', '/alerts', '/maintenance', '/dashboard/general', '/dashboard/structural', '/dashboard/consumption', '/dashboard/comfort']) {
+  const op = openapiSpec.paths[path].get;
+  op.parameters = [...(op.parameters ?? []), towerParam];
+}

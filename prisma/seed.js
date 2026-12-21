@@ -1,4 +1,4 @@
-// Datos de demo: 2 usuarios, 22 sensores (mismos ids que el gemelo 3D del front),
+// Datos de demo: 2 usuarios, 2 torres con sus pisos, 22 sensores (mismos ids que el gemelo 3D del front),
 // reglas de alerta, 24 h de lecturas (consumo: desde el 1 del mes anterior) y tareas de mantenimiento.
 // Uso: npm run seed   (idempotente: usuarios y sensores se actualizan; reglas y tareas solo si no existen,
 // salvo la reparación de las reglas de consumo antiguas)
@@ -40,23 +40,31 @@ for (const [id, zone, ppm] of [
   sensors.push({ id, name: `CO₂ ${zone}`, type: 'co2', category: 'comfort', zone, unit: 'ppm', gen: () => ({ co2: Math.round(jitter(ppm, 60)) }) });
 }
 
-// Zonas del modelo IFC "Building Sample V01" (7 pisos); deben coincidir con
-// twin-mapping.building-v01.json del front.
-const ZONES = {
-  'acc-t1-sotano': 'Sótano', 'incl-t1-sotano': 'Sótano', 'crack-t1-sotano': 'Sótano',
-  'acc-t2-sotano': 'Planta baja', 'incl-t2-sotano': 'Planta baja', 'crack-t2-sotano': 'Planta baja',
-  'acc-t2-cubierta': 'Piso 1', 'incl-t2-cubierta': 'Piso 1', 'crack-t2-cubierta': 'Piso 1',
-  'acc-t1-cubierta': 'Piso 3', 'incl-t1-cubierta': 'Piso 3', 'crack-t1-cubierta': 'Piso 3',
-  'water-main': 'Sótano', 'water-irrigation': 'Sótano', 'co2-parking': 'Sótano',
-  'power-elev-t1': 'Base de ascensor', 'power-elev-t2': 'Base de ascensor',
-  'power-common': 'Planta baja', 'co2-lobby-t1': 'Planta baja', 'co2-lobby-t2': 'Planta baja',
-  'co2-salon': 'Piso 1', 'co2-gym': 'Piso 2',
+// Torres del conjunto. Torre 1 usa el modelo IFC "Building Sample V01" (sus pisos son los niveles
+// del modelo y deben coincidir con twin-mapping.building-v01.json del front); Torre 2 no tiene
+// modelo y el front dibuja su edificio por pisos.
+const TOWERS = [
+  { name: 'Torre 1', order: 1, modelKey: 'building-v01', floors: ['Sótano', 'Planta baja', 'Piso 1', 'Piso 2', 'Piso 3'] },
+  { name: 'Torre 2', order: 2, modelKey: null, floors: ['Sótano', 'Piso 1', 'Piso 2', 'Piso 3', 'Piso 4', 'Piso 5', 'Cubierta'] },
+];
+// Sensor → [torre, piso]. Los que no están aquí son zonas comunes (towerId nulo).
+const PLACE = {
+  'acc-t1-sotano': ['Torre 1', 'Sótano'], 'incl-t1-sotano': ['Torre 1', 'Sótano'], 'crack-t1-sotano': ['Torre 1', 'Sótano'],
+  'acc-t1-cubierta': ['Torre 1', 'Piso 3'], 'incl-t1-cubierta': ['Torre 1', 'Piso 3'], 'crack-t1-cubierta': ['Torre 1', 'Piso 3'],
+  'acc-t2-sotano': ['Torre 2', 'Sótano'], 'incl-t2-sotano': ['Torre 2', 'Sótano'], 'crack-t2-sotano': ['Torre 2', 'Sótano'],
+  'acc-t2-cubierta': ['Torre 2', 'Cubierta'], 'incl-t2-cubierta': ['Torre 2', 'Cubierta'], 'crack-t2-cubierta': ['Torre 2', 'Cubierta'],
+  'power-elev-t1': ['Torre 1', 'Sótano'], 'power-elev-t2': ['Torre 2', 'Sótano'],
+  'co2-lobby-t1': ['Torre 1', 'Planta baja'], 'co2-lobby-t2': ['Torre 2', 'Piso 1'],
 };
 const LABEL = { accelerometer: 'Acelerómetro', inclinometer: 'Inclinómetro', crack_meter: 'Fisurómetro', co2: 'CO₂' };
 for (const s of sensors) {
-  const zone = ZONES[s.id];
-  s.zone = zone;
-  if (LABEL[s.type]) s.name = s.type === 'co2' ? `CO₂ ${zone} (${s.id.replace('co2-', '')})` : `${LABEL[s.type]} ${zone}`;
+  const place = PLACE[s.id];
+  if (!place) continue; // zona común: conserva su zona y nombre
+  const [tower, floor] = place;
+  s.tower = tower;
+  s.floor = floor;
+  s.zone = `${floor} · ${tower}`;
+  if (LABEL[s.type]) s.name = s.type === 'co2' ? `CO₂ Lobby · ${tower}` : `${LABEL[s.type]} ${s.zone}`;
 }
 
 function jitter(base, amp) {
@@ -77,10 +85,10 @@ const rules = [
 const day = 24 * 60 * 60 * 1000;
 const INTERVAL_MS = 15 * 60 * 1000;
 const tasks = [
-  ['Inspección visual de fisuras en sótano Torre 1', 'PENDING', -2 * day],
-  ['Revisión del cuarto de bombas', 'PENDING', 3 * day],
-  ['Calibración de inclinómetros de cubierta', 'PENDING', 10 * day],
-  ['Cambio de baterías de sensores del parqueadero', 'DONE', -12 * day],
+  ['Inspección visual de fisuras en sótano Torre 1', 'PENDING', -2 * day, 'Torre 1'],
+  ['Revisión del cuarto de bombas', 'PENDING', 3 * day, null],
+  ['Calibración de inclinómetros de cubierta Torre 2', 'PENDING', 10 * day, 'Torre 2'],
+  ['Cambio de baterías de sensores del parqueadero', 'DONE', -12 * day, null],
 ];
 
 async function main() {
@@ -93,11 +101,35 @@ async function main() {
     });
   }
 
+  // Torres y pisos: upsert por nombre, así que re-ejecutar el seed no duplica nada.
+  const towerIds = {};
+  const floorIds = {};
+  for (const t of TOWERS) {
+    const tower = await prisma.tower.upsert({
+      where: { buildingId_name: { buildingId: BUILDING, name: t.name } },
+      update: { order: t.order, modelKey: t.modelKey },
+      create: { buildingId: BUILDING, name: t.name, order: t.order, modelKey: t.modelKey },
+    });
+    towerIds[t.name] = tower.id;
+    for (const [order, name] of t.floors.entries()) {
+      const floor = await prisma.towerFloor.upsert({
+        where: { towerId_name: { towerId: tower.id, name } },
+        update: { order },
+        create: { towerId: tower.id, name, order },
+      });
+      floorIds[`${t.name}/${name}`] = floor.id;
+    }
+  }
+
   const keys = {};
   const now = Date.now();
   for (const s of sensors) {
     const existing = await prisma.device.findUnique({ where: { deviceId: s.id } });
-    const base = { name: s.name, buildingId: BUILDING, sensorType: s.type, category: s.category, zone: s.zone, unit: s.unit, isActive: true };
+    const base = {
+      name: s.name, buildingId: BUILDING, sensorType: s.type, category: s.category, zone: s.zone, unit: s.unit, isActive: true,
+      towerId: s.tower ? towerIds[s.tower] : null,
+      floorId: s.tower ? floorIds[`${s.tower}/${s.floor}`] : null,
+    };
     const last = s.gen();
     const lastSeen = {
       lastValues: last, lastBatteryPct: 87, firmwareVersion: '1.4.2', lastSeenAt: new Date(now - 60 * 1000),
@@ -146,8 +178,9 @@ async function main() {
 
   if ((await prisma.maintenanceTask.count({ where: { buildingId: BUILDING } })) === 0) {
     await prisma.maintenanceTask.createMany({
-      data: tasks.map(([description, status, offset]) => ({
+      data: tasks.map(([description, status, offset, tower]) => ({
         buildingId: BUILDING, description, status, dueDate: new Date(now + offset),
+        towerId: tower ? towerIds[tower] : null,
         ...(status === 'DONE' ? { completedAt: new Date(now + offset + day) } : {}),
       })),
     });

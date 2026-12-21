@@ -16,6 +16,20 @@ describe('Documentación Swagger', () => {
     expect(res.body.paths['/auth/login']).toBeDefined();
   });
 
+  it('documenta las torres y el parámetro tower', async () => {
+    const { body } = await request(app).get('/api/docs.json');
+    expect(body.paths['/towers'].get).toBeDefined();
+    for (const [path, method] of [
+      ['/alerts', 'get'], ['/sensors', 'get'], ['/maintenance', 'get'], ['/dashboard/general', 'get'],
+      ['/dashboard/structural', 'get'], ['/dashboard/consumption', 'get'], ['/dashboard/comfort', 'get'],
+    ]) {
+      const names = body.paths[path][method].parameters.map((p) => p.name);
+      expect(names, path).toContain('tower');
+    }
+    const props = body.paths['/maintenance'].post.requestBody.content['application/json'].schema.properties;
+    expect(props.tower_id).toBeDefined();
+  });
+
   it('es público: no exige JWT', async () => {
     const res = await request(app).get('/api/docs.json');
     expect(res.status).not.toBe(401);
