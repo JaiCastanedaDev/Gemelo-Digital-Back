@@ -2,7 +2,7 @@ import { deviceRepository } from '../repositories/device.repository.js';
 import { readingRepository } from '../repositories/reading.repository.js';
 import { alertRepository } from '../repositories/alert.repository.js';
 import { serializeDevice, serializeReading } from '../utils/serializers.js';
-import { OFFLINE_THRESHOLD_MS } from '../config/constants.js';
+import { OFFLINE_THRESHOLD_MS, HISTORY_DEFAULT_LIMIT } from '../config/constants.js';
 import { notFound } from '../utils/errors.js';
 
 const PRIORIDAD = ['CRITICAL', 'WARNING', 'INFO'];
@@ -25,19 +25,30 @@ export const sensorsService = {
     return devices.map((d) => serializeDevice(d, deviceStatus(d, activas)));
   },
 
-  async history({ deviceId, buildingId, desde, hasta }) {
+  /**
+   * Una página de lecturas en orden ascendente. Se pide una fila de más para saber si
+   * quedan otras; en ese caso `next_desde` es el instante siguiente a la última lectura
+   * devuelta (los timestamps son únicos por sensor y con precisión de milisegundos, así
+   * que la siguiente página empieza justo después, sin huecos ni repetidos).
+   */
+  async history({ deviceId, buildingId, desde, hasta, limit = HISTORY_DEFAULT_LIMIT }) {
     const device = await deviceRepository.findByDeviceId(deviceId);
     if (!device || device.buildingId !== buildingId || !device.isActive) {
       throw notFound(`Sensor no encontrado: ${deviceId}`);
     }
 
-    const readings = await readingRepository.findRange({ deviceId, desde, hasta });
+    const filas = await readingRepository.findRange({ deviceId, desde, hasta, limit: limit + 1 });
+    const hasMore = filas.length > limit;
+    const readings = hasMore ? filas.slice(0, limit) : filas;
+    const ultima = readings.at(-1);
 
     return {
       sensor_id: device.deviceId,
       unit: device.unit,
       count: readings.length,
       data: readings.map(serializeReading),
+      has_more: hasMore,
+      next_desde: hasMore ? new Date(ultima.timestamp.getTime() + 1).toISOString() : null,
     };
   },
 };

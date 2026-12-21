@@ -3,6 +3,9 @@ import { renderMessage } from './rules.service.js';
 import { bus, EVENTS } from '../events/bus.js';
 import { notFound } from '../utils/errors.js';
 
+const bump = (id, valueTriggered, lastOccurrenceAt) =>
+  alertRepository.bumpOccurrence({ id, valueTriggered, lastOccurrenceAt });
+
 export const alertsService = {
   /**
    * Deduplicación (RF-B03, sección 7.2 del spec): mientras exista una alerta sin
@@ -16,37 +19,48 @@ export const alertsService = {
     });
 
     if (activa) {
-      const alert = await alertRepository.bumpOccurrence({
-        id: activa.id,
-        valueTriggered: value,
-        lastOccurrenceAt: timestamp,
-      });
-      return { alert, created: false };
+      return { alert: await bump(activa.id, value, timestamp), created: false };
     }
 
-    const alert = await alertRepository.create({
-      buildingId: device.buildingId,
-      deviceId: device.deviceId,
-      ruleId: rule.id,
-      level: rule.level,
-      category: rule.category,
-      message: renderMessage(rule.messageTemplate, {
-        device: device.deviceId,
-        value,
-        threshold: rule.threshold,
-        unit: device.unit,
-      }),
-      valueTriggered: value,
-      thresholdConfigured: rule.threshold,
-      timestamp,
-      lastOccurrenceAt: timestamp,
-    });
+    try {
+      const alert = await alertRepository.create({
+        buildingId: device.buildingId,
+        deviceId: device.deviceId,
+        ruleId: rule.id,
+        level: rule.level,
+        category: rule.category,
+        message: renderMessage(rule.messageTemplate, {
+          device: device.deviceId,
+          value,
+          threshold: rule.threshold,
+          unit: device.unit,
+        }),
+        valueTriggered: value,
+        thresholdConfigured: rule.threshold,
+        timestamp,
+        lastOccurrenceAt: timestamp,
+      });
 
-    // El servicio no conoce Socket.io: solo publica. El suscriptor de la Task 9
-    // es quien traduce esto a una emisión.
-    bus.emit(EVENTS.ALERT_CREATED, alert);
+      // El servicio no conoce Socket.io: solo publica. El suscriptor de la Task 9
+      // es quien traduce esto a una emisión.
+      bus.emit(EVENTS.ALERT_CREATED, alert);
 
-    return { alert, created: true };
+      return { alert, created: true };
+    } catch (err) {
+      // Carrera: otra ingesta concurrente creó la alerta activa entre nuestro
+      // findActive y el create. El índice único parcial (migración
+      // alert_active_unique) la rechaza con P2002; en vez de duplicar,
+      // incrementamos la que acaba de ganar la carrera. No se emite: ya se emitió
+      // al crearla.
+      if (err?.code === 'P2002') {
+        const ganadora = await alertRepository.findActive({
+          deviceId: device.deviceId,
+          ruleId: rule.id,
+        });
+        if (ganadora) return { alert: await bump(ganadora.id, value, timestamp), created: false };
+      }
+      throw err;
+    }
   },
 
   list: ({ buildingId, level, acknowledged }) =>

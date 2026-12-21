@@ -7,3 +7,5 @@ uploads/
 .DS_Store
 .superpowers/
 uploads-test/
+# Ajustes de Docker propios de cada máquina (p. ej. puertos ocupados en el equipo).
+docker-compose.override.yml

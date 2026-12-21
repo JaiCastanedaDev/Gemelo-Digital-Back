@@ -8,12 +8,13 @@ export const sensorsController = {
   },
 
   async history(req, res) {
-    const { desde, hasta } = historyQuerySchema.parse(req.query);
+    const { desde, hasta, limit } = historyQuerySchema.parse(req.query);
     const result = await sensorsService.history({
       deviceId: req.params.id,
       buildingId: req.user.buildingId,
       desde: desde ? new Date(desde) : undefined,
       hasta: hasta ? new Date(hasta) : undefined,
+      limit,
     });
     res.json(result);
   },

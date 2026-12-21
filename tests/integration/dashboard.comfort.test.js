@@ -4,7 +4,7 @@ import app from '../../src/app.js';
 import { prisma } from '../../src/repositories/prismaClient.js';
 import { resetDb } from '../helpers/db.js';
 import { createDevice } from '../helpers/devices.js';
-import { loginAs } from '../helpers/auth.js';
+import { loginAs, BUILDING } from '../helpers/auth.js';
 
 let adminToken; let residenteToken;
 
@@ -14,7 +14,7 @@ async function sensorCO2(deviceId, zone, ppm) {
   });
   await prisma.device.update({
     where: { deviceId },
-    data: { lastValues: { ppm }, lastSeenAt: new Date() },
+    data: { lastValues: { co2: ppm }, lastSeenAt: new Date() },
   });
 }
 
@@ -63,6 +63,20 @@ describe('GET /api/v1/dashboard/comfort', () => {
     expect(res.status).toBe(200);
     expect(res.body.zones[0].index).toBe('BUENO');
     expect(res.body.zones[0].ppm).toBeUndefined();
+  });
+
+  it('refleja una lectura ingerida por el Gateway con la llave co2 (la del seed y las reglas)', async () => {
+    const { apiKey } = await createDevice({
+      deviceId: 'co2-gym', name: 'CO2 gimnasio', sensorType: 'co2', category: 'comfort', zone: 'gimnasio', unit: 'ppm',
+    });
+    const ingesta = await request(app).post('/api/v1/ingest').set('X-Device-Key', apiKey).send({
+      device_id: 'co2-gym', building_id: BUILDING, timestamp: new Date().toISOString(),
+      sensor_type: 'co2', unit: 'ppm', values: { co2: 950 },
+    });
+    expect(ingesta.status).toBe(202);
+
+    const res = await get('/api/v1/dashboard/comfort', adminToken);
+    expect(res.body.zones).toEqual([{ zone: 'gimnasio', index: 'REGULAR', sensors: 1, ppm: 950 }]);
   });
 
   it('omite las zonas cuyos sensores no han reportado', async () => {

@@ -11,7 +11,8 @@
     "start": "node src/server.js",
     "test:watch": "vitest",
     "test:setup": "DATABASE_URL=postgresql://gemelo:gemelo@localhost:5433/gemelo_test npx prisma migrate deploy",
-    "db:migrate": "prisma migrate dev"
+    "db:migrate": "prisma migrate dev",
+    "seed": "node prisma/seed.js"
   },
   "keywords": [],
   "author": "",
@@ -32,13 +33,13 @@
     "pdfkit": "^0.20.2",
     "pino": "^10.3.1",
     "pino-http": "^11.0.0",
+    "prisma": "^5.22.0",
     "socket.io": "^4.8.3",
     "swagger-jsdoc": "^6.3.0",
     "swagger-ui-express": "^5.0.1",
     "zod": "^4.5.4"
   },
   "devDependencies": {
-    "prisma": "^5.22.0",
     "socket.io-client": "^4.8.3",
     "supertest": "^7.2.2",
     "vitest": "^4.1.11"

@@ -8,6 +8,17 @@ export const userRepository = {
   registerLoginAttempt: ({ email, ip, success }) =>
     prisma.loginAttempt.create({ data: { email, ip, success } }),
 
+  /** Instantes de los últimos intentos de un email, del más antiguo al más reciente. */
+  recentLoginAttempts: async (email, take) => {
+    const filas = await prisma.loginAttempt.findMany({
+      where: { email },
+      orderBy: { timestamp: 'desc' },
+      take,
+      select: { timestamp: true, success: true },
+    });
+    return filas.reverse();
+  },
+
   incrementFailedAttempts: (userId) =>
     prisma.user.update({
       where: { id: userId },

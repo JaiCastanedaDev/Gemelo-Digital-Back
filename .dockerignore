@@ -1,0 +1,30 @@
+# La imagen instala sus propias dependencias (npm ci en Linux): nunca las del equipo.
+node_modules
+npm-debug.log*
+*.log
+
+# Secretos y configuración local: en el contenedor llegan por variables de entorno del compose.
+.env
+.env.*
+!.env.example
+
+# Datos locales y artefactos que no pertenecen a la imagen.
+uploads
+uploads-test
+coverage
+dist
+
+# Solo para desarrollo, pruebas y despliegue: no los necesita la API en ejecución.
+tests
+docs
+.git
+.gitignore
+.superpowers
+.vscode
+.idea
+Dockerfile
+.dockerignore
+docker-compose*.yml
+Caddyfile
+vitest.config.js
+README.md

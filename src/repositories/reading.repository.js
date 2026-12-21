@@ -2,10 +2,17 @@ import { prisma } from './prismaClient.js';
 
 export const readingRepository = {
   /** skipDuplicates apoya la restricción única (deviceId, timestamp): el Gateway
-   *  que reintenta tras estar offline no genera filas repetidas. */
-  createMany: (rows) => prisma.reading.createMany({ data: rows, skipDuplicates: true }),
+   *  que reintenta tras estar offline no genera filas repetidas. Devuelve SOLO las
+   *  filas insertadas (INSERT … ON CONFLICT DO NOTHING RETURNING), así quien llama
+   *  sabe cuáles eran nuevas aunque otra petición concurrente insertara las demás. */
+  createManyReturning: (rows) =>
+    prisma.reading.createManyAndReturn({
+      data: rows,
+      skipDuplicates: true,
+      select: { timestamp: true },
+    }),
 
-  findRange: ({ deviceId, desde, hasta, limit = 1000 }) =>
+  findRange: ({ deviceId, desde, hasta, limit }) =>
     prisma.reading.findMany({
       where: {
         deviceId,

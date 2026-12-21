@@ -80,4 +80,29 @@ describe('POST /api/v1/auth/login', () => {
     const user = await prisma.user.findUnique({ where: { email: 'admin@robles.co' } });
     expect(user.failedLoginAttempts).toBe(0);
   });
+
+  it('al vencer el bloqueo, un fallo cuenta como el primero y no vuelve a bloquear', async () => {
+    await prisma.user.update({
+      where: { email: 'admin@robles.co' },
+      data: { failedLoginAttempts: 5, lockedUntil: new Date(Date.now() - 1000) },
+    });
+
+    const res = await login({ email: 'admin@robles.co', password: 'incorrecta' });
+    expect(res.status).toBe(401);
+
+    const user = await prisma.user.findUnique({ where: { email: 'admin@robles.co' } });
+    expect(user.failedLoginAttempts).toBe(1);
+    expect(user.lockedUntil).toBeNull();
+  });
+
+  it('un email inexistente también responde 429 tras 5 fallos (sin enumeración por bloqueo)', async () => {
+    for (let i = 0; i < 5; i += 1) {
+      const r = await login({ email: 'nadie@robles.co', password: 'incorrecta' });
+      expect(r.status).toBe(401);
+    }
+    const res = await login({ email: 'nadie@robles.co', password: 'incorrecta' });
+    expect(res.status).toBe(429);
+    expect(res.body.error.message).toBe('Cuenta bloqueada temporalmente por intentos fallidos');
+    expect(res.body.error.details.retry_after).toBeGreaterThan(0);
+  });
 });

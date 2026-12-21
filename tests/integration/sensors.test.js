@@ -100,6 +100,33 @@ describe('GET /api/v1/sensors/:id/data', () => {
     expect(res.body.count).toBe(1);
   });
 
+  it('sin más lecturas que el límite, has_more es false y next_desde null', async () => {
+    await ingest(9.81, -1000);
+    const res = await get('/api/v1/sensors/sensor-accel-col-A1-p1/data', adminToken);
+    expect(res.body).toMatchObject({ count: 1, has_more: false, next_desde: null });
+  });
+
+  it('pagina en vez de truncar: next_desde encadena las páginas sin huecos ni repetidos', async () => {
+    for (let i = 5; i >= 1; i--) await ingest(9.8 + i / 100, -i * 1000);
+    const base = '/api/v1/sensors/sensor-accel-col-A1-p1/data';
+
+    const p1 = await get(`${base}?limit=2`, adminToken);
+    expect(p1.body).toMatchObject({ count: 2, has_more: true });
+    const p2 = await get(`${base}?limit=2&desde=${p1.body.next_desde}`, adminToken);
+    expect(p2.body).toMatchObject({ count: 2, has_more: true });
+    const p3 = await get(`${base}?limit=2&desde=${p2.body.next_desde}`, adminToken);
+    expect(p3.body).toMatchObject({ count: 1, has_more: false, next_desde: null });
+
+    const todas = [...p1.body.data, ...p2.body.data, ...p3.body.data].map((d) => d.timestamp);
+    expect(new Set(todas).size).toBe(5);
+    expect(todas).toEqual([...todas].sort());
+  });
+
+  it('devuelve 422 si limit está fuera de rango', async () => {
+    const res = await get('/api/v1/sensors/sensor-accel-col-A1-p1/data?limit=0', adminToken);
+    expect(res.status).toBe(422);
+  });
+
   it('devuelve 422 si desde no es una fecha válida', async () => {
     const res = await get('/api/v1/sensors/sensor-accel-col-A1-p1/data?desde=ayer', adminToken);
     expect(res.status).toBe(422);

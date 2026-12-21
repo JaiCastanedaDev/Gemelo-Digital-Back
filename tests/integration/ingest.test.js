@@ -4,6 +4,7 @@ import app from '../../src/app.js';
 import { prisma } from '../../src/repositories/prismaClient.js';
 import { resetDb } from '../helpers/db.js';
 import { createDevice } from '../helpers/devices.js';
+import { createRule } from '../helpers/rules.js';
 import { BUILDING } from '../helpers/auth.js';
 
 let apiKey;
@@ -99,6 +100,42 @@ describe('POST /api/v1/ingest', () => {
     const res = await post(payload({ timestamp: hace3d }));
     expect(res.status).toBe(202);
     expect(res.body.accepted).toBe(1);
+  });
+
+  it('un lote viejo (buffer offline) no hace retroceder el último valor conocido', async () => {
+    const ahora = new Date().toISOString();
+    await post(payload({ timestamp: ahora, values: { x: 0, y: 0, z: 1 } }));
+
+    const viejo = [1, 2].map((h) =>
+      payload({ timestamp: new Date(Date.now() - h * 3600_000).toISOString(), values: { x: 0, y: 0, z: 2 } })
+    );
+    const res = await post(viejo);
+    expect(res.body.accepted).toBe(2);
+
+    const device = await prisma.device.findUnique({ where: { deviceId: 'sensor-accel-col-A1-p1' } });
+    expect(device.lastSeenAt.toISOString()).toBe(ahora);
+    expect(device.lastValues).toEqual({ x: 0, y: 0, z: 1 });
+  });
+
+  it('un reintento de lecturas ya guardadas no vuelve a evaluar reglas', async () => {
+    await createRule({ threshold: 10.5 });
+    const fuera = payload({ values: { x: 0, y: 0, z: 12 } });
+
+    const primero = await post(fuera);
+    expect(primero.body.alerts_generated).toBe(1);
+    const reintento = await post(fuera);
+    expect(reintento.body).toMatchObject({ accepted: 0, duplicates: 1, alerts_generated: 0 });
+
+    const alertas = await prisma.alert.findMany();
+    expect(alertas).toHaveLength(1);
+    expect(alertas[0].occurrenceCount).toBe(1);
+  });
+
+  it('un timestamp repetido dentro del lote cuenta una sola vez', async () => {
+    const ts = new Date().toISOString();
+    const res = await post([payload({ timestamp: ts }), payload({ timestamp: ts })]);
+    expect(res.body).toMatchObject({ accepted: 1, duplicates: 1 });
+    expect(await prisma.reading.count()).toBe(1);
   });
 
   it('responde 422 si el sensor_type no coincide con el registrado para el dispositivo', async () => {
