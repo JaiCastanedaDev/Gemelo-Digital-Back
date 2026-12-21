@@ -87,11 +87,16 @@ model Device {
   lastSeenAt      DateTime?
   isActive        Boolean        @default(true)
   createdAt       DateTime       @default(now())
+  towerId         String?
+  tower           Tower?         @relation(fields: [towerId], references: [id], onDelete: SetNull)
+  floorId         String?
+  floor           TowerFloor?    @relation(fields: [floorId], references: [id], onDelete: SetNull)
   readings        Reading[]
   alerts          Alert[]
   rules           AlertRule[]
 
   @@index([buildingId, category])
+  @@index([buildingId, towerId])
   @@map("devices")
 }
 
@@ -130,26 +135,34 @@ model AlertRule {
 }
 
 model Alert {
-  id                  String     @id @default(uuid())
-  alertCode           String     @unique
+  id                  String         @id @default(uuid())
+  alertCode           String         @unique
   buildingId          String
   deviceId            String
-  device              Device     @relation(fields: [deviceId], references: [deviceId])
+  device              Device         @relation(fields: [deviceId], references: [deviceId])
   ruleId              String
   level               AlertLevel
   category            SensorCategory
   message             String
   valueTriggered      Float
   thresholdConfigured Float
-  occurrenceCount     Int        @default(1)
+  occurrenceCount     Int            @default(1)
   lastOccurrenceAt    DateTime
   timestamp           DateTime
-  acknowledged        Boolean    @default(false)
+  acknowledged        Boolean        @default(false)
   acknowledgedBy      String?
   acknowledgedAt      DateTime?
+  towerId             String?
+  tower               Tower?         @relation(fields: [towerId], references: [id], onDelete: SetNull)
+  floorId             String?
+  floor               TowerFloor?    @relation(fields: [floorId], references: [id], onDelete: SetNull)
 
   @@index([buildingId, acknowledged, level])
+  @@index([buildingId, towerId, acknowledged])
   @@index([deviceId, ruleId, acknowledged])
+  // Además existe un índice ÚNICO PARCIAL `alert_active_unique` sobre
+  // (deviceId, ruleId) WHERE acknowledged = false, definido en la migración
+  // 20261021000000_alert_active_unique (Prisma no expresa índices parciales).
   @@map("alerts")
 }
 
@@ -164,6 +177,8 @@ model MaintenanceTask {
   evidenceUrl String?
   isActive    Boolean    @default(true)
   createdAt   DateTime   @default(now())
+  towerId     String?
+  tower       Tower?     @relation(fields: [towerId], references: [id], onDelete: SetNull)
 
   @@index([buildingId, status])
   @@map("maintenance_tasks")
@@ -203,4 +218,38 @@ model AlertCounter {
   counter Int      @default(0)
 
   @@map("alert_counters")
+}
+
+// Torres del conjunto (buildingId). towerId nulo en sensores/alertas/tareas = zonas comunes.
+model Tower {
+  id         String            @id @default(uuid())
+  buildingId String
+  name       String
+  order      Int
+  // Modelo IFC opcional (/models/{modelKey}.ifc). Sin modelo, el front dibuja el edificio por pisos.
+  modelKey   String?
+  floors     TowerFloor[]
+  devices    Device[]
+  alerts     Alert[]
+  tasks      MaintenanceTask[]
+  createdAt  DateTime          @default(now())
+
+  @@unique([buildingId, name])
+  @@index([buildingId, order])
+  @@map("towers")
+}
+
+model TowerFloor {
+  id      String   @id @default(uuid())
+  towerId String
+  tower   Tower    @relation(fields: [towerId], references: [id], onDelete: Cascade)
+  name    String
+  // 0 = el piso más bajo; sube hacia la cubierta.
+  order   Int
+  devices Device[]
+  alerts  Alert[]
+
+  @@unique([towerId, order])
+  @@unique([towerId, name])
+  @@map("tower_floors")
 }
