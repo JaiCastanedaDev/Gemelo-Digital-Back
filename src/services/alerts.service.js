@@ -26,6 +26,9 @@ export const alertsService = {
       const alert = await alertRepository.create({
         buildingId: device.buildingId,
         deviceId: device.deviceId,
+        // Se copian del sensor: la alerta conserva dónde ocurrió aunque el sensor se reasigne.
+        towerId: device.towerId ?? null,
+        floorId: device.floorId ?? null,
         ruleId: rule.id,
         level: rule.level,
         category: rule.category,
@@ -63,8 +66,8 @@ export const alertsService = {
     }
   },
 
-  list: ({ buildingId, level, acknowledged }) =>
-    alertRepository.list({ buildingId, level, acknowledged }),
+  list: ({ buildingId, level, acknowledged, scope }) =>
+    alertRepository.list({ buildingId, level, acknowledged, scope }),
 
   /** Resuelve por el alert_id público (alrt-YYYYMMDD-NNNNN), no por el UUID interno. */
   async acknowledge({ alertCode, userId, buildingId }) {

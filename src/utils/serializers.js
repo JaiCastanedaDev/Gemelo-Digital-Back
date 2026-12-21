@@ -10,6 +10,8 @@ export function serializeAlert(alert, role = ROLES.ADMIN) {
     alert_id: alert.alertCode,
     building_id: alert.buildingId,
     sensor_id: alert.deviceId,
+    tower_id: alert.towerId ?? null,
+    floor_id: alert.floorId ?? null,
     level: alert.level,
     category: alert.category,
     message: alert.message,

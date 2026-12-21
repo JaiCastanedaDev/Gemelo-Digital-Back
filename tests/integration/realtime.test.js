@@ -10,6 +10,7 @@ import { resetDb } from '../helpers/db.js';
 import { createDevice } from '../helpers/devices.js';
 import { createRule } from '../helpers/rules.js';
 import { loginAs, BUILDING } from '../helpers/auth.js';
+import { createTower } from '../helpers/towers.js';
 
 let server; let url; let apiKey; let clients = [];
 
@@ -86,6 +87,22 @@ describe('alertas en tiempo real', () => {
     expect(alerta.message).toBeTruthy();
     expect(alerta.value_triggered).toBeUndefined();
     expect(alerta.threshold_configured).toBeUndefined();
+  });
+
+  it('alert:new incluye la torre y el piso del sensor', async () => {
+    const tower = await createTower();
+    await prisma.device.update({
+      where: { deviceId: 'sensor-accel-col-A1-p1' },
+      data: { towerId: tower.id, floorId: tower.floors[0].id },
+    });
+    await createRule({ level: 'WARNING' });
+    const socket = connect(await loginAs('RESIDENTE'));
+    await esperar(socket, 'connect');
+
+    const [alerta] = await Promise.all([esperar(socket, 'alert:new'), ingest(12.0)]);
+
+    expect(alerta.tower_id).toBe(tower.id);
+    expect(alerta.floor_id).toBe(tower.floors[0].id);
   });
 
   it('no emite las alertas de nivel INFO', async () => {

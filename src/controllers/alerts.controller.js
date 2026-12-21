@@ -1,12 +1,15 @@
 import { alertsService } from '../services/alerts.service.js';
 import { listAlertsQuerySchema } from '../validators/alerts.validators.js';
 import { serializeAlert } from '../utils/serializers.js';
+import { resolveTowerScope } from '../services/towers.service.js';
 
 export const alertsController = {
   async list(req, res) {
-    const { level, acknowledged } = listAlertsQuerySchema.parse(req.query);
+    const { level, acknowledged, tower } = listAlertsQuerySchema.parse(req.query);
+    const scope = await resolveTowerScope(req.user.buildingId, tower);
     const alertas = await alertsService.list({
       buildingId: req.user.buildingId,
+      scope,
       level,
       acknowledged: acknowledged === undefined ? undefined : acknowledged === 'true',
     });

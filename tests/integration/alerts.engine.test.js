@@ -6,6 +6,7 @@ import { resetDb } from '../helpers/db.js';
 import { createDevice } from '../helpers/devices.js';
 import { createRule } from '../helpers/rules.js';
 import { BUILDING } from '../helpers/auth.js';
+import { createTower } from '../helpers/towers.js';
 
 let apiKey;
 
@@ -101,6 +102,20 @@ describe('motor de reglas', () => {
     const res = await post(payload(12.0));
     expect(res.status).toBe(202);
     expect(res.body.alerts_generated).toBe(0);
+  });
+
+  it('copia towerId y floorId del sensor al crear la alerta', async () => {
+    const tower = await createTower({ floors: ['Sótano', 'Piso 1'] });
+    await prisma.device.update({
+      where: { deviceId: 'sensor-accel-col-A1-p1' },
+      data: { towerId: tower.id, floorId: tower.floors[1].id },
+    });
+    await createRule();
+    await post(payload(12.0));
+
+    const alerta = await prisma.alert.findFirst();
+    expect(alerta.towerId).toBe(tower.id);
+    expect(alerta.floorId).toBe(tower.floors[1].id);
   });
 
   it('numera los alertCode de forma correlativa dentro del mismo día', async () => {
