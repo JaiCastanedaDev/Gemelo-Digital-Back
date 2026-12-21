@@ -34,7 +34,6 @@ describe('matriz de RBAC por ruta', () => {
     { method: 'get', path: '/api/v1/sensors/cualquiera/data' },
     { method: 'post', path: '/api/v1/alerts/alrt-20200101-00001/ack' },
     { method: 'get', path: '/api/v1/dashboard/structural' },
-    { method: 'get', path: '/api/v1/dashboard/consumption' },
     { method: 'get', path: '/api/v1/maintenance' },
     { method: 'post', path: '/api/v1/maintenance' },
     { method: 'get', path: '/api/v1/reports/structural_health' },

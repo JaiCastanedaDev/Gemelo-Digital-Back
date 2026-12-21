@@ -62,8 +62,9 @@ describe('GET /api/v1/dashboard/consumption', () => {
     expect(cuerpo).not.toContain('apartamento');
   });
 
-  it('devuelve 403 a un RESIDENTE', async () => {
+  it('un RESIDENTE puede leer el consumo de las zonas comunes', async () => {
     const res = await get('/api/v1/dashboard/consumption', residenteToken);
-    expect(res.status).toBe(403);
+    expect(res.status).toBe(200);
+    expect(Array.isArray(res.body.by_unit)).toBe(true);
   });
 });

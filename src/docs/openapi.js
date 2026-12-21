@@ -386,7 +386,7 @@ export const openapiSpec = {
     '/dashboard/consumption': {
       get: {
         tags: ['Dashboards'],
-        summary: 'Consumo del mes vs. mes anterior por unidad (solo ADMIN)',
+        summary: 'Consumo del mes vs. mes anterior por unidad (ADMIN y RESIDENTE)',
         responses: { 200: { description: 'Dashboard de consumo' }, 401: errorResponse, 403: errorResponse },
       },
     },
