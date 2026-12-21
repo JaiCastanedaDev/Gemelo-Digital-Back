@@ -10,6 +10,7 @@ const router = Router();
 router.get('/general', authorize(ROLES.ADMIN, ROLES.RESIDENTE), dashboardController.general);
 router.get('/structural', authorize(ROLES.ADMIN), dashboardController.structural);
 router.get('/consumption', authorize(ROLES.ADMIN, ROLES.RESIDENTE), dashboardController.consumption);
+router.get('/consumption/daily', authorize(ROLES.ADMIN, ROLES.RESIDENTE), dashboardController.consumptionDaily);
 router.get('/comfort', authorize(ROLES.ADMIN, ROLES.RESIDENTE), dashboardController.comfort);
 
 export default router;

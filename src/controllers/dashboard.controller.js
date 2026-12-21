@@ -18,6 +18,10 @@ export const dashboardController = {
     res.json(await dashboardService.consumption(req.user.buildingId, await scopeOf(req)));
   },
 
+  async consumptionDaily(req, res) {
+    res.json(await dashboardService.consumptionDaily(req.user.buildingId, await scopeOf(req)));
+  },
+
   async comfort(req, res) {
     res.json(await dashboardService.comfort(req.user.buildingId, req.user.role, await scopeOf(req)));
   },

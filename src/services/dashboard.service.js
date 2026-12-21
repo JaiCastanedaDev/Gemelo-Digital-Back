@@ -133,6 +133,29 @@ export const dashboardService = {
     };
   },
 
+  /** Consumo de los últimos 7 días (hoy incluido, hora de Bogotá) por unidad; los días sin lecturas valen 0. */
+  async consumptionDaily(buildingId, scope, ahora = new Date()) {
+    const OFFSET_MS = 5 * 3_600_000; // Bogotá = UTC-5
+    const hoy = new Date(ahora.getTime() - OFFSET_MS);
+    const inicioHoy = Date.UTC(hoy.getUTCFullYear(), hoy.getUTCMonth(), hoy.getUTCDate());
+    const fechas = Array.from({ length: 7 }, (_, i) => new Date(inicioHoy - (6 - i) * 86_400_000).toISOString().slice(0, 10));
+    const desde = new Date(inicioHoy - 6 * 86_400_000 + OFFSET_MS);
+
+    const devices = await deviceRepository.listByCategory(buildingId, 'consumption', scope);
+    const unidades = [...new Set(devices.map((d) => d.unit))];
+
+    const by_unit = await Promise.all(
+      unidades.map(async (unit) => {
+        const ids = devices.filter((d) => d.unit === unit).map((d) => d.deviceId);
+        const filas = await readingRepository.sumDailyInRange({ deviceIds: ids, desde, hasta: ahora });
+        const porDia = new Map(filas.map((f) => [f.day, Number(f.total ?? 0)]));
+        return { unit, daily: fechas.map((date) => ({ date, total: porDia.get(date) ?? 0 })) };
+      })
+    );
+
+    return { building_id: buildingId, days: 7, by_unit, generated_at: ahora.toISOString() };
+  },
+
   async comfort(buildingId, role, scope) {
     const devices = await deviceRepository.listByCategory(buildingId, 'comfort', scope);
 

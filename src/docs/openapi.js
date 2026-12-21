@@ -390,6 +390,13 @@ export const openapiSpec = {
         responses: { 200: { description: 'Dashboard de consumo' }, 401: errorResponse, 403: errorResponse },
       },
     },
+    '/dashboard/consumption/daily': {
+      get: {
+        tags: ['Dashboards'],
+        summary: 'Consumo de los últimos 7 días por unidad, por día de Bogotá (ADMIN y RESIDENTE)',
+        responses: { 200: { description: 'Totales diarios por unidad' }, 401: errorResponse, 403: errorResponse, 404: errorResponse },
+      },
+    },
     '/dashboard/comfort': {
       get: {
         tags: ['Dashboards'],
@@ -486,7 +493,7 @@ export const openapiSpec = {
 };
 
 // El filtro ?tower= lo comparten todas las consultas por torre.
-for (const path of ['/sensors', '/alerts', '/maintenance', '/dashboard/general', '/dashboard/structural', '/dashboard/consumption', '/dashboard/comfort']) {
+for (const path of ['/sensors', '/alerts', '/maintenance', '/dashboard/general', '/dashboard/structural', '/dashboard/consumption', '/dashboard/consumption/daily', '/dashboard/comfort']) {
   const op = openapiSpec.paths[path].get;
   op.parameters = [...(op.parameters ?? []), towerParam];
 }

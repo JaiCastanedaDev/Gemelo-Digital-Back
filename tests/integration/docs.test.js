@@ -21,7 +21,7 @@ describe('Documentación Swagger', () => {
     expect(body.paths['/towers'].get).toBeDefined();
     for (const [path, method] of [
       ['/alerts', 'get'], ['/sensors', 'get'], ['/maintenance', 'get'], ['/dashboard/general', 'get'],
-      ['/dashboard/structural', 'get'], ['/dashboard/consumption', 'get'], ['/dashboard/comfort', 'get'],
+      ['/dashboard/structural', 'get'], ['/dashboard/consumption', 'get'], ['/dashboard/consumption/daily', 'get'], ['/dashboard/comfort', 'get'],
     ]) {
       const names = body.paths[path][method].parameters.map((p) => p.name);
       expect(names, path).toContain('tower');
