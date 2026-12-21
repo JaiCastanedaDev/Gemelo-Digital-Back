@@ -1,9 +1,10 @@
 import { prisma } from './prismaClient.js';
+import { towerWhere } from '../utils/towerScope.js';
 
 export const maintenanceRepository = {
-  list: ({ buildingId, status }) =>
+  list: ({ buildingId, status, scope }) =>
     prisma.maintenanceTask.findMany({
-      where: { buildingId, isActive: true, ...(status ? { status } : {}) },
+      where: { buildingId, isActive: true, ...towerWhere(scope), ...(status ? { status } : {}) },
       orderBy: [{ status: 'asc' }, { dueDate: 'asc' }],
     }),
 

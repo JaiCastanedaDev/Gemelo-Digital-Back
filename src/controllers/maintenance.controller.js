@@ -1,20 +1,27 @@
 import { maintenanceService } from '../services/maintenance.service.js';
 import { listTasksQuerySchema, createTaskSchema } from '../validators/maintenance.validators.js';
 import { serializeTask } from '../utils/serializers.js';
+import { resolveTowerScope } from '../services/towers.service.js';
+import { notFound } from '../utils/errors.js';
 
 export const maintenanceController = {
   async list(req, res) {
-    const { status } = listTasksQuerySchema.parse(req.query);
-    const tareas = await maintenanceService.list({ buildingId: req.user.buildingId, status });
+    const { status, tower } = listTasksQuerySchema.parse(req.query);
+    const scope = await resolveTowerScope(req.user.buildingId, tower);
+    const tareas = await maintenanceService.list({ buildingId: req.user.buildingId, status, scope });
     const data = tareas.map(serializeTask);
     res.json({ count: data.length, data });
   },
 
   async create(req, res) {
-    const { description, due_date: dueDate } = createTaskSchema.parse(req.body);
+    const { description, due_date: dueDate, tower_id: towerId } = createTaskSchema.parse(req.body);
+    // En el cuerpo, null = conjunto; 'common' solo existe como filtro de consulta.
+    if (towerId === 'common') throw notFound('Torre no encontrada');
+    const resolved = towerId == null ? null : await resolveTowerScope(req.user.buildingId, towerId);
     const tarea = await maintenanceService.create({
       buildingId: req.user.buildingId,
       description,
+      towerId: resolved,
       dueDate: dueDate ? new Date(dueDate) : null,
     });
 

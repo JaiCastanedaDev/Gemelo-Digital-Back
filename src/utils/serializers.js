@@ -63,6 +63,7 @@ export function serializeTask(task) {
   return {
     id: task.id,
     building_id: task.buildingId,
+    tower_id: task.towerId ?? null,
     description: task.description,
     status: task.status,
     due_date: task.dueDate ? task.dueDate.toISOString() : null,
