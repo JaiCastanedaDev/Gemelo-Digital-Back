@@ -139,3 +139,10 @@ describe('POST /api/v1/maintenance/:id/complete', () => {
     expect(res.body.error.code).toBe('UPLOAD_LIMIT_FILE_SIZE');
   });
 });
+
+describe('POST /api/v1/maintenance · límites', () => {
+  it('rechaza descripciones de más de 500 caracteres', async () => {
+    const res = await auth(request(app).post('/api/v1/maintenance'), adminToken).send({ description: 'x'.repeat(501) });
+    expect(res.status).toBe(422);
+  });
+});

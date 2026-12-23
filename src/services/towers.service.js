@@ -39,10 +39,19 @@ export const towersService = {
       alertRepository.listActive({ buildingId }),
     ]);
 
-    const deTorre = (id) => ({
-      devices: devices.filter((d) => d.towerId === id),
-      alertas: alertas.filter((a) => a.towerId === id),
-    });
+    // Se agrupa una sola vez (O(devices + alertas)) en vez de filtrar por cada torre.
+    const agrupar = (items) => {
+      const m = new Map();
+      for (const it of items) {
+        const k = it.towerId ?? null;
+        if (!m.has(k)) m.set(k, []);
+        m.get(k).push(it);
+      }
+      return m;
+    };
+    const dispPorTorre = agrupar(devices);
+    const alertasPorTorre = agrupar(alertas);
+    const deTorre = (id) => ({ devices: dispPorTorre.get(id) ?? [], alertas: alertasPorTorre.get(id) ?? [] });
 
     const comunes = deTorre(null);
 

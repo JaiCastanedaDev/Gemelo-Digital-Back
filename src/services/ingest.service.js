@@ -12,6 +12,11 @@ export const ingestService = {
       );
     }
 
+    const ajeno = payloads.find((p) => p.building_id !== device.buildingId);
+    if (ajeno) {
+      throw unprocessable(`El building_id "${ajeno.building_id}" no corresponde al conjunto de ${device.deviceId}`);
+    }
+
     const rows = payloads.map((p) => ({
       deviceId: device.deviceId,
       timestamp: new Date(p.timestamp),

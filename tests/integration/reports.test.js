@@ -74,3 +74,18 @@ describe('GET /api/v1/reports/structural_health', () => {
     expect(res.status).toBe(422);
   });
 });
+
+describe('GET /api/v1/reports/structural_health · rango', () => {
+  it('rechaza rangos de más de 366 días', async () => {
+    const res = await request(app)
+      .get('/api/v1/reports/structural_health?desde=2000-01-01T00:00:00Z&hasta=2026-01-01T00:00:00Z')
+      .set('Authorization', `Bearer ${adminToken}`);
+    expect(res.status).toBe(422);
+  });
+  it('rechaza desde posterior a hasta', async () => {
+    const res = await request(app)
+      .get('/api/v1/reports/structural_health?desde=2026-02-01T00:00:00Z&hasta=2026-01-01T00:00:00Z')
+      .set('Authorization', `Bearer ${adminToken}`);
+    expect(res.status).toBe(422);
+  });
+});

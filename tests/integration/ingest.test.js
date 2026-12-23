@@ -157,3 +157,11 @@ describe('POST /api/v1/ingest', () => {
     expect(res.status).toBe(401);
   });
 });
+
+describe('POST /api/v1/ingest · conjunto del payload', () => {
+  it('rechaza un building_id distinto al del dispositivo', async () => {
+    const res = await post(payload({ building_id: 'otro-conjunto' }));
+    expect(res.status).toBe(422);
+    expect(await prisma.reading.count()).toBe(0);
+  });
+});
